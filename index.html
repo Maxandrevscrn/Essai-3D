@@ -2098,6 +2098,33 @@ function webClick(b){
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>S);
 if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data||{});
+/* mémoire du trou et mode hors ligne */
+(()=>{const box=document.getElementById('scBox');if(!box)return;
+const el=document.createElement('div');el.className='mem';el.id='mem';
+const anchor=document.getElementById('gRead')||box;anchor.before(el);
+const f=v=>v.toFixed(1).replace('.',',');
+function draw(){if(!S)return;const i=S.h,par=PAR[i],L=(S.rounds||[]).map(r=>r&&r.sc&&r.sc[i]).filter(x=>x&&x.s);
+ let h=`<h3>Ta mémoire du trou ${i+1}</h3>`;
+ if(!L.length){el.innerHTML=h+'<p style="margin:0">Pas encore de score sur ce trou. Termine une partie et ton historique apparaîtra ici.</p>';return}
+ const n=L.length,avg=L.reduce((a,x)=>a+x.s,0)/n,best=Math.min(...L.map(x=>x.s)),P=L.filter(x=>x.p!=null),pu=P.length?P.reduce((a,x)=>a+x.p,0)/P.length:null;
+ h+=`<div class="k"><div><b>${f(avg)}</b><small>moyenne, par ${par}</small></div><div><b>${best}</b><small>meilleur score</small></div><div><b>${pu!=null?f(pu):'–'}</b><small>putts</small></div></div>`;
+ h+=`<div class="l">${n>1?'Derniers scores':'Ton score'} ${L.slice(-6).map(x=>`<i class="${x.s<=par?'g':x.s>=par+2?'r':''}">${x.s}</i>`).join('')}</div>`;
+ const t=[];const F=par>3?L.filter(x=>x.f):[];
+ if(F.length>=3){const d=F.filter(x=>x.f==='d').length,g=F.filter(x=>x.f==='g').length,ok=F.length-d-g;
+  if(d/F.length>=.5)t.push(`Au départ, tu pars à droite ${d} fois sur ${F.length}. Vise le côté gauche du fairway.`);
+  else if(g/F.length>=.5)t.push(`Au départ, tu pars à gauche ${g} fois sur ${F.length}. Vise le côté droit du fairway.`);
+  else if(ok/F.length>=.6)t.push(`Fairway touché ${ok} fois sur ${F.length}, ton départ marche bien ici.`)}
+ if(n>=2&&avg-par>=1.5)t.push('Ce trou te coûte cher : joue la sécurité et vise le bogey.');
+ else if(n>=2&&avg<=par+.3)t.push('Un de tes bons trous, garde ta routine.');
+ if(P.length>=3&&pu>=2.3)t.push('Beaucoup de putts ici : soigne le dosage du premier.');
+ if(n<3)t.push(`Encore ${3-n} partie${n<2?'s':''} et je pourrai repérer tes tendances.`);
+ el.innerHTML=h+(t.length?`<p>${t.join(' ')}</p>`:'')}
+new MutationObserver(draw).observe(box,{childList:true});draw()})();
+/* hors ligne */
+(()=>{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+let t,tm;const say=m=>{if(!t){t=document.createElement('div');t.className='offt';t.setAttribute('role','status')}t.textContent=m;document.body.appendChild(t);clearTimeout(tm);tm=setTimeout(()=>t.remove(),4500)};
+addEventListener('offline',()=>say('Hors ligne. L\'app continue, la météo et la sauvegarde attendront le réseau.'));
+addEventListener('online',()=>{say('Réseau retrouvé.');try{clAuto()}catch(e){}})})();
 
 }
 </script>
@@ -2326,6 +2353,7 @@ function mkTile(it,gi,i){const b=document.createElement('button');b.type='button
   b.addEventListener('click',()=>openOv(b,HUE[gi],()=>buildDetail(it,gi,i)));return b}
 function buildGroup(gi){const g=groups[gi],{host,o}=mkHost(HUE[gi],g.title);o.classList.add('grp');
   o.innerHTML=`<button type="button" class="bk" aria-label="Retour">${BACK}</button><header class="th"><h1>${g.title}</h1></header><div class="tri g${gi+1}" role="img" aria-label="${g.title}"></div><div class="in"><div class="cl"></div></div>`;
+  window.cadresCons&&cadresCons(o.querySelector('.tri'));
   const list=o.querySelector('.cl');g.items.forEach((it,i)=>list.appendChild(mkTile(it,gi,i)));
   o.querySelector('.bk').addEventListener('click',closeTop);return host}
 function ficheBan(gi,n){const k=gi===2?CSET[n]:undefined;
@@ -2343,5 +2371,32 @@ function buildDetail(it,gi,n){cadres();const {host,o}=mkHost(HUE[gi],it.t);o.cla
 addEventListener('keydown',e=>{if(e.key==='Escape')closeTop()});
 addEventListener('hashchange',()=>{stack.forEach(s=>{s.host.remove();s.src.style.visibility=''});stack.length=0;busy=0;document.querySelectorAll('.f3').forEach(e=>e.remove());document.documentElement.style.overflow=''});
 })();
-</script></body>
+</script>
+<style>
+/* mêmes cadres que la page Conseils pour Stratégie, Situations et Clubs */
+.cov.grp .tri.tri{-webkit-clip-path:none;clip-path:none;aspect-ratio:auto;background-size:0 0;position:relative;margin:0 auto 22px}
+.tri .fr{position:absolute;display:block;text-decoration:none;border-radius:3px;overflow:hidden;background-color:var(--card);background-image:inherit;background-size:0 0;box-shadow:0 18px 40px light-dark(rgba(0,0,0,.18),rgba(0,0,0,.55))}
+.tri .fr b{position:absolute;inset:0;background-image:inherit;background-repeat:no-repeat;-webkit-mask-image:linear-gradient(#000 64%,transparent);mask-image:linear-gradient(#000 64%,transparent)}
+.tri .fr::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(rgba(0,0,0,.6),transparent 32%)}
+</style>
+<script>
+/* on recopie la position et la taille exactes des trois cadres de la page Conseils ; la photo reste continue d'un cadre à l'autre */
+window.cadresCons=function(t){const p=document.querySelector('.cons .pz-b');if(!t||!p||!p.offsetWidth)return;
+ const W=p.offsetWidth,H=p.offsetHeight,r=t.classList.contains('g3')?1069/1349:t.classList.contains('g2')?1537/1023:1672/941,bw=Math.max(W,H*r),bh=bw/r;
+ t.style.width=W+'px';t.style.height=H+'px';
+ t.innerHTML=[...p.querySelectorAll('.pzb')].map(c=>`<u class="fr" style="left:${c.offsetLeft}px;top:${c.offsetTop}px;width:${c.offsetWidth}px;height:${c.offsetHeight}px"><b style="background-size:${bw}px ${bh}px;background-position:${(W-bw)/2-c.offsetLeft}px ${(H-bh)/2-c.offsetTop}px"></b></u>`).join('')};
+addEventListener('resize',()=>requestAnimationFrame(()=>document.querySelectorAll('.cov.grp .tri').forEach(cadresCons)));
+</script>
+<style id="memx">
+.mem{margin:14px 0 0;padding:14px 16px;border-radius:16px;background:var(--fill)}
+.mem h3{margin:0 0 8px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.mem .k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mem .k b{display:block;font-size:22px;line-height:1.15}.mem .k small{display:block;color:var(--mute);font-size:12px}
+.mem .l{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:12px;color:var(--mute)}
+.mem .l i{font-style:normal;min-width:28px;text-align:center;padding:3px 0;border-radius:8px;font-size:14px;font-weight:600;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.mem .l i.g{background:color-mix(in srgb,#30d07f 30%,transparent)}.mem .l i.r{background:color-mix(in srgb,#ff6a58 28%,transparent)}
+.mem p{margin:10px 0 0;font-size:14.5px;line-height:1.45}
+.offt{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 8px);z-index:10001;max-width:92vw;padding:8px 14px;border-radius:20px;background:#1c1c1e;color:#fff;font-size:13px;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+</style>
+</body>
 </html>
