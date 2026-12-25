@@ -627,6 +627,11 @@ nav.tabs a[aria-current=page] .av{box-shadow:0 0 0 2px #fff}
 .crwipe{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;transition:opacity .35s ease}.crwipe img{width:170px;height:auto}
 @media (prefers-reduced-motion:reduce){.cp .cpl,.cp .cpm,.cp .cpnum{animation:none!important;stroke-dashoffset:0;fill-opacity:1;opacity:var(--o,1)}}
 </style>
+<style id="pli">
+@media (max-width:500px){button#cvMini#cvMini{width:112px;height:112px;border-radius:18px}button#cvMini#cvMini b{font-size:8px;letter-spacing:.12em;white-space:nowrap}button#cvMini#cvMini span{font-size:11px}button#cvMini#cvMini canvas{transform:translateY(9px) scale(.82)}}
+/* au premier regard : la carte et la ligne « Conseil » ; le détail commence sous le bord de l'écran */
+#sheet{padding-top:calc(var(--tab) + env(safe-area-inset-bottom,0px) + 24px);scroll-margin-top:calc(env(safe-area-inset-top,0px) - var(--tab) - env(safe-area-inset-bottom,0px) - 12px)}
+</style>
 <style id="jl">
 /* pendant le chargement (Safari) : rien sous le voile, seulement le vert */
 html.jl,html.jl body{background:#051e09!important}
