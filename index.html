@@ -169,6 +169,7 @@ nav.tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1
 <section data-page="trou" class="pg-trou" hidden>
 <style>
 .map{position:relative;height:calc(100vh - var(--tab) - 58px);height:calc(100dvh - var(--tab) - env(safe-area-inset-bottom,0px) - 58px);min-height:320px;background:#0c2216;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+@supports (height:100svh){.map{height:calc(100svh - var(--tab) - env(safe-area-inset-bottom,0px) - 58px)}}
 #ovw{position:absolute;left:0;top:0;width:2560px;height:2048px;transform-origin:0 0;opacity:0;pointer-events:none;will-change:transform}
 #ovw img{position:absolute;max-width:none;display:block}
 #ovw .ovbg{left:-1280px;top:-1536px;width:5120px;height:5120px}
@@ -1089,11 +1090,11 @@ function survolCam(n,r,k){const G=geo(n);if(!G)return null;const f=holeCam(n,r),
  return{w,h,fit:f.fit,x:w>=585?(585-w)/2:Math.max(0,Math.min(585-w,x)),y:h>=970?(970-h)/2:Math.max(0,Math.min(970-h,y))}}
 function survolStop(){if(!SV)return false;cancelAnimationFrame(SV);SV=0;camFit();return true}
 const survolVu=n=>!!(S.round&&S.round.sv&&S.round.sv.includes(n));
-function survol(n){if(survolVu(n))return;const r=sv.getBoundingClientRect(),G=geo(n);if(!G||!r.width||document.body.dataset.p!=='trou'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+function survol(n){if(survolVu(n))return;let r=sv.getBoundingClientRect();const G=geo(n);if(!G||!r.width||document.body.dataset.p!=='trou'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const put=v=>{cam.x=v.x;cam.y=v.y;cam.w=v.w;cam.h=v.h;cam.fit=v.fit;camApply()},io=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
  if(S.round){(S.round.sv=S.round.sv||[]).push(n);save()}
  const A=450,B=1300+G.ph.L*5,C=500,D=1000,t0=performance.now();let end=null;put(survolCam(n,r,0));
- const step=now=>{if(S.h+1!==n||document.body.dataset.p!=='trou'){survolStop();return}const t=now-t0;
+ const step=now=>{if(S.h+1!==n||document.body.dataset.p!=='trou'){survolStop();return}const t=now-t0,q=sv.getBoundingClientRect();if(q.width&&q.height&&(q.width!==r.width||q.height!==r.height)){r=q;end=null}
   if(t<A+B+C)put(survolCam(n,r,io(Math.max(0,Math.min(1,(t-A)/B)))));
   else{if(!end)end=survolCam(n,r,1);const to=holeCam(n,r),u=io(Math.min(1,(t-A-B-C)/D)),m=k=>end[k]+(to[k]-end[k])*u;put({x:m('x'),y:m('y'),w:m('w'),h:m('h'),fit:to.fit});if(u>=1){SV=0;camFit();return}}
   SV=requestAnimationFrame(step)};
@@ -1221,7 +1222,7 @@ function drawOv(){
  };
  sv.addEventListener('pointerup',up);sv.addEventListener('pointercancel',up);
  sv.addEventListener('wheel',e=>{e.preventDefault();const p=pt(e.clientX,e.clientY);if(p)zoomAt(e.deltaY<0?1.15:1/1.15,p.x,p.y)},{passive:false});
- const ro=new ResizeObserver(()=>{if(!sv.getBoundingClientRect().width)return;const z=cam.fit/cam.w,cx=cam.x+cam.w/2,cy=cam.y+cam.h/2;camFit();if(z>1.01){const ar=cam.h/cam.w;cam.w=cam.fit/z;cam.h=cam.w*ar;cam.x=cx-cam.w/2;cam.y=cy-cam.h/2;camApply()}});ro.observe(map);
+ const ro=new ResizeObserver(()=>{if(SV||!sv.getBoundingClientRect().width)return;const z=cam.fit/cam.w,cx=cam.x+cam.w/2,cy=cam.y+cam.h/2;camFit();if(z>1.01){const ar=cam.h/cam.w;cam.w=cam.fit/z;cam.h=cam.w*ar;cam.x=cx-cam.w/2;cam.y=cy-cam.h/2;camApply()}});ro.observe(map);
 }
 
 function compObs(h){const dG=Math.round(+h.ballC||+h.dist||0),L=[];(h.obs||[]).forEach(o=>{const[a,b]=lohi(o),reach=dG-b,pass=dG-a;if(pass<=0)return;L.push({t:`${NAME[o.t]||'Obstacle'} ${SIDE[o.s]||''}`.trim(),txt:reach>0?`${reach} m pour l'atteindre, ${pass} m pour le passer`:`tu es à son niveau, ${pass} m pour le passer`,k:reach})});return L.sort((x,y)=>x.k-y.k)}
