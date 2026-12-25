@@ -1804,7 +1804,7 @@ function crClose(){const b=document.getElementById('crB');if(!b||!CB.on)return;c
 /* « Jouer ici » : la balle tombe dans le trou puis un cercle vert ouvre la suite */
 function crPlayGo(btn){const go=smooth=>{const t=document.getElementById('newGame');if(t)t.scrollIntoView({behavior:smooth?'smooth':'auto',block:'center'})};
  const b=document.getElementById('crB'),ba=document.getElementById('crBa');if(crRM()){crStop();crEnd();go(0);return}
- go(0);if(!CB.done)crFinish();CB.leaving=1;b.style.pointerEvents='none';cancelAnimationFrame(CB.idle);
+ if(!CB.done)crFinish();CB.leaving=1;b.style.pointerEvents='none';cancelAnimationFrame(CB.idle);
  const r=btn.getBoundingClientRect(),hx=r.left+r.width/2,hy=Math.min(innerHeight-10,r.bottom+20),h=CB.hero||{x:hx,y:hy-200,s:2};
  const hole=document.createElement('div');hole.className='crhole';Object.assign(hole.style,{left:hx+'px',top:(hy-8)+'px',bottom:'auto'});b.appendChild(hole);requestAnimationFrame(()=>hole.classList.add('on'));
  const t0=performance.now();let lx=h.x,ly=h.y;
@@ -1814,7 +1814,7 @@ function crPlayGo(btn){const go=smooth=>{const t=document.getElementById('newGam
   if(v<1){CB.raf=requestAnimationFrame(fr);return}
   const w=document.createElement('div');w.className='crwipe';if(window.APP_LOGO){const im=new Image();im.alt='';im.src=window.APP_LOGO;w.appendChild(im)}document.body.appendChild(w);const R=Math.hypot(innerWidth,innerHeight);
   w.animate([{clipPath:`circle(0px at ${hx}px ${hy}px)`},{clipPath:`circle(${R}px at ${hx}px ${hy}px)`}],{duration:480,easing:'cubic-bezier(.5,0,.3,1)',fill:'both'}).onfinish=()=>{
-   crStop();b.classList.remove('show','go','fin');b.hidden=true;hole.remove();crEnd();crReset();setTimeout(()=>{w.style.opacity=0;setTimeout(()=>w.remove(),380)},700)}};
+   crStop();b.classList.remove('show','go','fin');b.hidden=true;hole.remove();crEnd();crReset();setTimeout(()=>{w.style.opacity=0;setTimeout(()=>{w.remove();go(1)},380)},700)}};
  CB.raf=requestAnimationFrame(fr)}
 function crCount(el,ms){const n=+el.dataset.n,suf=el.dataset.suf||'',t0=performance.now(),b=el.querySelector('b');if(isNaN(n)||!n||crRM()){return}const f=t=>{const u=Math.min(1,(t-t0)/ms);b.innerHTML=Math.round(n*(1-Math.pow(1-u,3)))+(suf?`<span class="u">${suf}</span>`:'');if(u<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 function crFinish(){CB.done=1;cancelAnimationFrame(CB.raf);const b=document.getElementById('crB');crGlowOff();b.classList.add('go','fin');b.querySelectorAll('.cp-s').forEach(k=>{k.classList.add('on');const n=+k.dataset.n;if(n)k.querySelector('b').innerHTML=n+(k.dataset.suf?`<span class="u">${k.dataset.suf}</span>`:'')});const ba=document.getElementById('crBa'),h=CB.hero;if(h){ba.style.transform=`translate(${h.x-26}px,${h.y-26}px) scale(${h.s})`;ba.style.opacity=1;cbDraw();crIdle(ba)}else ba.style.opacity=0}
