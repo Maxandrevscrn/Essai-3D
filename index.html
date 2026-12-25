@@ -627,6 +627,11 @@ nav.tabs a[aria-current=page] .av{box-shadow:0 0 0 2px #fff}
 .crwipe{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;transition:opacity .35s ease}.crwipe img{width:170px;height:auto}
 @media (prefers-reduced-motion:reduce){.cp .cpl,.cp .cpm,.cp .cpnum{animation:none!important;stroke-dashoffset:0;fill-opacity:1;opacity:var(--o,1)}}
 </style>
+<style id="jl">
+/* pendant le chargement (Safari) : rien sous le voile, seulement le vert */
+html.jl,html.jl body{background:#051e09!important}
+html.jl body>*:not(#voile),html.jl body::before,html.jl body::after{opacity:0!important;transition:none!important}
+</style>
 <style id="nav2">
 /* ---- Navigation : Jouer / Progrès / Profil + onglets de partie ---- */
 nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important;left:50%!important;right:auto!important;width:min(264px,calc(100% - 24px));transform:translateX(-50%)}
@@ -1873,8 +1878,11 @@ function goJeu(){if(document.getElementById('voile'))return;
  v.style.cssText='position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 30vh #051e09;opacity:0;transition:opacity .2s';
  if(window.APP_LOGO){const im=new Image();im.src=window.APP_LOGO;im.alt='';im.style.cssText='width:170px;height:auto';v.appendChild(im)}
  document.body.appendChild(v);root.style.overflow='hidden';requestAnimationFrame(()=>requestAnimationFrame(()=>{v.style.opacity=1}));
- setTimeout(()=>{window.scrollTo(0,0);location.hash='trou';
-  setTimeout(()=>{root.style.overflow='';window.scrollTo(0,0)},300);setTimeout(()=>{v.style.transition='opacity .45s';v.style.opacity=0},900);setTimeout(()=>v.remove(),1400)},260)}
+ setTimeout(()=>{root.classList.add('jl');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{window.scrollTo(0,0);location.hash='trou';
+   setTimeout(()=>{root.style.overflow='';window.scrollTo(0,0)},300);
+   setTimeout(()=>root.classList.remove('jl'),800);
+   setTimeout(()=>{v.style.transition='opacity .45s';v.style.opacity=0},1000);setTimeout(()=>v.remove(),1500)}))},260)}
 function goTop(){const a=document.activeElement;if(a&&a!==document.body&&a.blur)a.blur();let touched=false;const stop=()=>{touched=true},ev=['touchstart','wheel','keydown'];
  ev.forEach(n=>addEventListener(n,stop,{once:true,passive:true}));const up=()=>{if(!touched){document.documentElement.scrollTop=0;document.body.scrollTop=0;window.scrollTo(0,0)}};
  up();requestAnimationFrame(up);[120,350,700].forEach(t=>setTimeout(up,t));setTimeout(()=>ev.forEach(n=>removeEventListener(n,stop)),750)}
