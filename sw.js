@@ -6,9 +6,13 @@ const EXTRA=['./manifest.json','./apple-touch-icon.png','./icon-192.png'];
 async function fetchApp(){
   const r=await fetch(HOME,{cache:'no-cache'});
   if(!r.ok) throw new Error('http '+r.status);
+  const c=await caches.open(APP);
+  const tag=r.headers.get('etag')||r.headers.get('last-modified')||'';
+  const old=await c.match(HOME);
+  if(old && tag && old.headers.get('x-tag')===tag){ if(r.body) r.body.cancel(); return old; }   // rien de neuf
   const body=await r.blob();                       // on attend le fichier complet
-  const res=new Response(body,{headers:{'Content-Type':'text/html; charset=utf-8'}});
-  await (await caches.open(APP)).put(HOME,res.clone());
+  const res=new Response(body,{headers:{'Content-Type':'text/html; charset=utf-8','x-tag':tag}});
+  await c.put(HOME,res.clone());
   return res;
 }
 self.addEventListener('install',e=>{e.waitUntil((async()=>{
@@ -34,14 +38,11 @@ self.addEventListener('fetch',e=>{
   const u=new URL(req.url), base=new URL(self.registration.scope);
   const isApp=req.mode==='navigate' && u.origin===base.origin && (u.pathname===base.pathname || u.pathname===base.pathname+'index.html');
   if(isApp){
-    // réseau d'abord ; la copie locale prend le relais après 5 s ou sans réseau
-    const net=fetchApp();
-    e.waitUntil(net.catch(()=>{}));
-    e.respondWith((async()=>{
-      const old=await (await caches.open(APP)).match(HOME);
-      if(!old) return net;
-      return Promise.race([net.catch(()=>old), new Promise(ok=>setTimeout(()=>ok(old),5000))]);
-    })());
+    // la copie locale s'affiche tout de suite ; la mise à jour se fait ensuite
+    // et sera visible à l'ouverture suivante
+    const copie=caches.open(APP).then(c=>c.match(HOME));
+    e.respondWith(copie.then(old=>old||fetchApp()));
+    e.waitUntil(copie.then(old=>old && new Promise(ok=>setTimeout(ok,3000)).then(fetchApp)).catch(()=>{}));
     return;
   }
   if(u.origin===base.origin && u.pathname.startsWith(base.pathname)){
