@@ -169,7 +169,6 @@ nav.tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1
 <section data-page="trou" class="pg-trou" hidden>
 <style>
 .map{position:relative;height:calc(100vh - var(--tab) - 58px);height:calc(100dvh - var(--tab) - env(safe-area-inset-bottom,0px) - 58px);min-height:320px;background:#0c2216;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-@supports (height:100svh){.map{height:calc(100svh - var(--tab) - env(safe-area-inset-bottom,0px) - 58px)}}
 #ovw{position:absolute;left:0;top:0;width:2560px;height:2048px;transform-origin:0 0;opacity:0;pointer-events:none;will-change:transform}
 #ovw img{position:absolute;max-width:none;display:block}
 #ovw .ovbg{left:-1280px;top:-1536px;width:5120px;height:5120px}
@@ -626,6 +625,12 @@ nav.tabs a[aria-current=page] .av{box-shadow:0 0 0 2px #fff}
 /* 4. sortie par le trou */
 .crwipe{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;transition:opacity .35s ease}.crwipe img{width:170px;height:auto}
 @media (prefers-reduced-motion:reduce){.cp .cpl,.cp .cpm,.cp .cpnum{animation:none!important;stroke-dashoffset:0;fill-opacity:1;opacity:var(--o,1)}}
+</style>
+<style id="gps">
+section[data-page=trou]:not([hidden]){position:fixed;inset:0;z-index:20;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--bg);padding-bottom:calc(var(--tab) + env(safe-area-inset-bottom,0px) + 24px)}
+html.gps,html.gps body{overscroll-behavior:none}
+html.gps:not(.flip) section[data-page]:not([data-page=trou]){visibility:hidden}
+html.flip{background:#051e09}
 </style>
 <style id="pli">
 @media (max-width:500px){button#cvMini#cvMini{width:112px;height:112px;border-radius:18px}button#cvMini#cvMini b{font-size:8px;letter-spacing:.12em;white-space:nowrap}button#cvMini#cvMini span{font-size:11px}button#cvMini#cvMini canvas{transform:translateY(9px) scale(.82)}}
@@ -1232,7 +1237,7 @@ function drawOv(){
  };
  sv.addEventListener('pointerup',up);sv.addEventListener('pointercancel',up);
  sv.addEventListener('wheel',e=>{e.preventDefault();const p=pt(e.clientX,e.clientY);if(p)zoomAt(e.deltaY<0?1.15:1/1.15,p.x,p.y)},{passive:false});
- const ro=new ResizeObserver(()=>{if(SV||!sv.getBoundingClientRect().width)return;const z=cam.fit/cam.w,cx=cam.x+cam.w/2,cy=cam.y+cam.h/2;camFit();if(z>1.01){const ar=cam.h/cam.w;cam.w=cam.fit/z;cam.h=cam.w*ar;cam.x=cx-cam.w/2;cam.y=cy-cam.h/2;camApply()}});ro.observe(map);
+ const ro=new ResizeObserver(()=>{if(window.FLIP||SV||!sv.getBoundingClientRect().width)return;const z=cam.fit/cam.w,cx=cam.x+cam.w/2,cy=cam.y+cam.h/2;camFit();if(z>1.01){const ar=cam.h/cam.w;cam.w=cam.fit/z;cam.h=cam.w*ar;cam.x=cx-cam.w/2;cam.y=cy-cam.h/2;camApply()}});ro.observe(map);
 }
 
 function compObs(h){const dG=Math.round(+h.ballC||+h.dist||0),L=[];(h.obs||[]).forEach(o=>{const[a,b]=lohi(o),reach=dG-b,pass=dG-a;if(pass<=0)return;L.push({t:`${NAME[o.t]||'Obstacle'} ${SIDE[o.s]||''}`.trim(),txt:reach>0?`${reach} m pour l'atteindre, ${pass} m pour le passer`:`tu es à son niveau, ${pass} m pour le passer`,k:reach})});return L.sort((x,y)=>x.k-y.k)}
@@ -1394,8 +1399,10 @@ function mini(ms){requestAnimationFrame(mini);M.classList.toggle('bd',state==='b
  state=keep;mg.globalAlpha=1}
 /* le carré reste au-dessus du panneau du bas pour ne rien cacher */
 function place(){const pk=document.getElementById('peek'),d=document.getElementById('tDist'),sh=pk&&pk.offsetHeight?pk:d&&d.closest('.sheet'),st=M.style;
- if(document.body.dataset.p!=='trou'||!sh){if(st.position){st.position=st.top=st.bottom=''}return}
- const y=Math.round(Math.min(sh.getBoundingClientRect().top+scrollY,innerHeight-80)-M.offsetHeight-24)+'px';
+ const tr=document.querySelector('[data-page=trou]');if(!M.home)M.home=M.parentNode;
+ if(document.body.dataset.p!=='trou'||!sh){if(M.home&&M.parentNode===tr)M.home.appendChild(M);if(st.position){st.position=st.top=st.bottom=''}return}
+ if(M.parentNode!==tr)tr.appendChild(M);
+ const y=Math.round(Math.min(sh.getBoundingClientRect().top-tr.getBoundingClientRect().top+tr.scrollTop,tr.clientHeight-80)-M.offsetHeight-24)+'px';
  if(st.position!=='absolute'){st.position='absolute';st.bottom='auto'}if(st.top!==y)st.top=y}
 requestAnimationFrame(mini);
 return{node,talk,birdie,hide,stop}})();
@@ -1869,25 +1876,28 @@ function navState(){if(!document.body)return;const p=document.body.dataset.p||'a
 function route(){
  let hh=location.hash.slice(1)==='sac'?'profil':location.hash.slice(1),p=PAGES.includes(hh)?hh:'accueil';
  if(p==='accueil'&&S&&inRound()){if(location.hash!=='#trou'){location.hash='trou';return}p='trou'}
- if(document.body.dataset.p!==p)window.scrollTo(0,0);
- document.querySelectorAll('[data-page]').forEach(s=>{s.hidden=s.dataset.page!==p});
+ const de=document.documentElement,prev=document.body.dataset.p,tr=document.querySelector('[data-page=trou]');
+ if(p!=='trou'&&prev!==p){de.classList.remove('gps');document.body.style.minHeight='';window.scrollTo(0,0)}
+ /* le GPS s'ouvre par-dessus la page : elle reste où elle est, rien à remonter */
+ document.querySelectorAll('[data-page]').forEach(s=>{const n=s.dataset.page;s.hidden=p==='trou'?!(n==='trou'||(n===prev&&!s.hidden)):n!==p});
+ if(p==='trou'){de.classList.add('gps');if(prev!=='trou')tr.scrollTop=0}
  document.body.dataset.p=p;navState();if(p!=='trou')g3Close();if(p==='profil'){clUI();avUI()}if(p==='accueil'){crInit();if(CR.lastP!=='accueil')crIntro();else crDraw()}CR.lastP=p;
- if(p==='trou')requestAnimationFrame(()=>{camFit();if(S&&S.round&&S.round.on&&H().lie==='tee')survol(S.h+1)});
+ if(p==='trou')requestAnimationFrame(()=>{camFit();if(window.FLIP&&S&&S.round&&S.round.on&&H().lie==='tee'&&!survolVu(S.h+1)){const v=survolCam(S.h+1,sv.getBoundingClientRect(),0);if(v){cam.x=v.x;cam.y=v.y;cam.w=v.w;cam.h=v.h;cam.fit=v.fit;camApply()}}const go=()=>{if(S&&S.round&&S.round.on&&H().lie==='tee')survol(S.h+1)};window.FLIP?setTimeout(go,420):go()});
  if((p==='carte'||p==='progres')&&S)carteUI();
- goTop();
+ if(p!=='trou')goTop();
 }
 /* départ vers le trou derrière l'écran de chargement de l'app : Safari peut se repositionner sans rien montrer */
-function goJeu(){if(document.getElementById('voile'))return;
- if(navigator.standalone||matchMedia('(display-mode: standalone)').matches){window.scrollTo(0,0);location.hash='trou';return}
- const v=document.createElement('div'),root=document.documentElement;v.id='voile';v.className='crwipe';v.setAttribute('aria-hidden','true');
- v.style.cssText='position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 30vh #051e09;opacity:0;transition:opacity .2s';
- if(window.APP_LOGO){const im=new Image();im.src=window.APP_LOGO;im.alt='';im.style.cssText='width:170px;height:auto';v.appendChild(im)}
- document.body.appendChild(v);root.style.overflow='hidden';requestAnimationFrame(()=>requestAnimationFrame(()=>{v.style.opacity=1}));
- setTimeout(()=>{root.classList.add('jl');
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{window.scrollTo(0,0);location.hash='trou';
-   setTimeout(()=>{root.style.overflow='';window.scrollTo(0,0)},300);
-   setTimeout(()=>root.classList.remove('jl'),800);
-   setTimeout(()=>{v.style.transition='opacity .45s';v.style.opacity=0},1000);setTimeout(()=>v.remove(),1500)}))},260)}
+function goJeu(){const root=document.documentElement,old=document.querySelector('[data-page]:not([hidden])'),tr=document.querySelector('[data-page=trou]');
+ if(window.FLIP)return;
+ if(!old||old===tr||!tr.animate||matchMedia('(prefers-reduced-motion: reduce)').matches){location.hash='trou';return}
+ window.FLIP=true;document.body.style.minHeight=root.scrollHeight+'px';root.classList.add('flip');
+ const P='perspective(1600px) rotateY(';
+ old.style.transformOrigin='50% '+(scrollY+innerHeight/2-(old.getBoundingClientRect().top+scrollY))+'px';
+ const out=old.animate([{transform:P+'0deg)',opacity:1},{transform:P+'90deg)',opacity:.4}],{duration:260,easing:'ease-in',fill:'forwards'});
+ out.onfinish=()=>{addEventListener('hashchange',()=>{tr.style.opacity=0;requestAnimationFrame(()=>requestAnimationFrame(()=>{tr.style.opacity='';
+    const a=tr.animate([{transform:P+'-90deg)',opacity:.4},{transform:P+'0deg)',opacity:1}],{duration:320,easing:'ease-out'});
+    a.onfinish=()=>{root.classList.remove('flip');out.cancel();old.style.transformOrigin='';window.FLIP=false}}))},{once:true});
+  location.hash='trou'}}
 function goTop(){const a=document.activeElement;if(a&&a!==document.body&&a.blur)a.blur();let touched=false;const stop=()=>{touched=true},ev=['touchstart','wheel','keydown'];
  ev.forEach(n=>addEventListener(n,stop,{once:true,passive:true}));const up=()=>{if(!touched){document.documentElement.scrollTop=0;document.body.scrollTop=0;window.scrollTo(0,0)}};
  up();requestAnimationFrame(up);[120,350,700].forEach(t=>setTimeout(up,t));setTimeout(()=>ev.forEach(n=>removeEventListener(n,stop)),750)}
