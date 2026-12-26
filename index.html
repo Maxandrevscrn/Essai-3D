@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Caddie en poche</title>
 <link rel="manifest" href="./manifest.json"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><meta name="apple-mobile-web-app-title" content="Caddie"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#051e09">
 <style>
@@ -632,6 +632,7 @@ html.gps,html.gps body{overscroll-behavior:none}
 html.gps:not(.flip) section[data-page]:not([data-page=trou]){visibility:hidden}
 html.flip{background:#051e09}
 </style>
+<script>["gesturestart","gesturechange","dblclick"].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false}));</script>
 <style id="pli">
 @media (max-width:500px){button#cvMini#cvMini{width:112px;height:112px;border-radius:18px}button#cvMini#cvMini b{font-size:8px;letter-spacing:.12em;white-space:nowrap}button#cvMini#cvMini span{font-size:11px}button#cvMini#cvMini canvas{transform:translateY(9px) scale(.82)}}
 /* au premier regard : la carte et la ligne « Conseil » ; le détail commence sous le bord de l'écran */
@@ -2664,7 +2665,7 @@ addEventListener('online',()=>{say('Réseau retrouvé.');try{clAuto()}catch(e){}
 .cvfc.fl{transform:rotateY(180deg);border-radius:0}.cvfc>div{position:absolute;inset:0;border-radius:inherit;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}.cvfc .ft{background:var(--card)}.cvfc .bk{transform:rotateY(180deg);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 26%,var(--bg)),var(--bg) 260px)}
 .cvfc .ft,.cvfc .bk,.cpfc .ft,.cpfc .bk{transition:opacity 0s linear .36s}.cvfc .bk,.cpfc .bk{opacity:0}.cvfc.fl .ft,.cpfc.fl .ft{opacity:0}.cvfc.fl .bk,.cpfc.fl .bk{opacity:1}
 </style><style>
-:where(*){touch-action:manipulation}
+:where(*){touch-action:pan-x pan-y}
 /* Conseils : une seule composition, mise à l'échelle de l'écran */
 :root{--u:min(calc((100vw - 32px)/560),calc((100vh - 130px)/700))}
 @supports(height:100dvh){:root{--u:min(calc((100vw - 32px)/560),calc((100dvh - 130px)/700))}}
