@@ -1,0 +1,58 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Photos wallonnes de Falnuée</title>
+<style>body{font:17px/1.45 -apple-system,system-ui,sans-serif;margin:0;padding:20px;background:#0f1f17;color:#eef3ee}
+button,a.dl{display:block;box-sizing:border-box;width:100%;padding:16px;margin:12px 0;border:0;border-radius:12px;background:#d9f26b;color:#10210f;font:600 18px system-ui;text-align:center;text-decoration:none}
+button:disabled{opacity:.5}#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}figure{margin:0;text-align:center;font-size:14px}canvas{width:100%;border-radius:8px}small{opacity:.7}</style></head><body>
+<h1>Photos wallonnes</h1>
+<p>Appuie sur le bouton, attends la fin, puis enregistre le fichier et envoie-le moi.</p>
+<button id="go">Télécharger les photos</button><p id="st"></p><div id="out"></div><div id="grid"></div>
+<p><small>Source : Service public de Wallonie (SPW), Orthophotos 2023 Été, licence CC BY 4.0.</small></p>
+<script>
+const H={"1":{"k":[0.559501,-0.095322,-960.54,254.61],"t":[585,1740],"g":[585,440]},"2":{"k":[-0.473528,0.612878,1509.76,-162.55],"t":[585,1740],"g":[585,440]},"3":{"k":[0.601479,-0.819219,-1405.09,1306.99],"t":[585,1479],"g":[585,701]},"4":{"k":[-0.312571,0.474217,1248.56,290.21],"t":[585,1740],"g":[585,440]},"5":{"k":[1.0145,-0.048833,-466.36,-623.68],"t":[585,1696],"g":[585,484]},"6":{"k":[-0.768215,0.389757,1182.38,1207.61],"t":[585,1740],"g":[585,440]},"7":{"k":[0.014832,-1.015814,-1358.0,1154.47],"t":[585,1516],"g":[585,664]},"8":{"k":[0.342744,-0.465459,-769.82,769.4],"t":[585,1740],"g":[585,440]},"9":{"k":[-1.008147,0.120859,2312.33,1572.34],"t":[585,1399],"g":[585,781]},"10":{"k":[-0.36934,0.648077,2027.72,279.76],"t":[585,1740],"g":[585,440]},"11":{"k":[-0.191493,0.940159,2247.28,131.39],"t":[585,1740],"g":[585,440]},"12":{"k":[-0.143937,0.868294,2203.19,638.92],"t":[585,1740],"g":[585,440]},"13":{"k":[-0.704602,-2.232692,-4998.22,2086.5],"t":[585,1740],"g":[585,440]},"14":{"k":[-0.044725,-0.848604,-1623.34,1152.26],"t":[585,1843],"g":[585,440]},"15":{"k":[0.407383,-0.69081,-1704.45,712.54],"t":[585,1740],"g":[585,440]},"16":{"k":[1.016221,-0.000768,-1922.46,-695.27],"t":[585,1740],"g":[585,440]},"17":{"k":[0.703985,-0.187371,-1507.44,475.87],"t":[585,1740],"g":[585,440]},"18":{"k":[-0.606091,0.124033,1899.96,875.76],"t":[585,1740],"g":[585,440]}};
+const SRV='https://geoservices.wallonie.be/arcgis/rest/services/IMAGERIE/ORTHO_2023_ETE/MapServer/export';
+const R=6378137,RAD=Math.PI/180,GLON0=4.66429,GLAT0=50.50633,GDL=360/(1024*Math.pow(2,15.9));
+const gm=l=>Math.log(Math.tan(Math.PI/4+l*RAD/2)),U=R*GDL*RAD,MX=R*GLON0*RAD,MY=R*gm(GLAT0);
+const st=document.getElementById('st'),go=document.getElementById('go');
+async function ortho(x0,y0,x1,y1,w,h){
+  const bbox=[MX+(x0-1280)*U,MY-(y1-1024)*U,MX+(x1-1280)*U,MY-(y0-1024)*U].join(',');
+  const url=SRV+'?bbox='+bbox+'&bboxSR=3857&imageSR=3857&size='+w+','+h+'&format=jpg&f=image';
+  for(let i=0;;i++){
+    try{const r=await fetch(url);if(!r.ok)throw new Error('réponse '+r.status);
+      const b=await r.blob();if(!b.type.startsWith('image'))throw new Error('pas une image');
+      return await createImageBitmap(b);}
+    catch(e){if(i>=2)throw e;await new Promise(f=>setTimeout(f,1500));}
+  }
+}
+const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
+async function hole(n){
+  const [a,b,tx,ty]=H[n].k,m=a*a+b*b;
+  const c=[[0,0],[585,0],[0,970],[585,970]].map(([x,y])=>{x-=tx;y-=ty;return[(a*x+b*y)/m,(a*y-b*x)/m]});
+  const x0=Math.min(...c.map(p=>p[0]))-4,x1=Math.max(...c.map(p=>p[0]))+4,y0=Math.min(...c.map(p=>p[1]))-4,y1=Math.max(...c.map(p=>p[1]))+4;
+  let s=Math.min(Math.max(2*Math.sqrt(m),1.2),2.2);s=Math.min(s,4000/(x1-x0),4000/(y1-y0));
+  const w=Math.round((x1-x0)*s),h=Math.round((y1-y0)*s),img=await ortho(x0,y0,x1,y1,w,h);
+  const cv=canvas(1170,1940),g=cv.getContext('2d'),sx=(x1-x0)/w,sy=(y1-y0)/h;
+  g.imageSmoothingQuality='high';
+  g.setTransform(2*a*sx,2*b*sx,-2*b*sy,2*a*sy,2*(a*x0-b*y0+tx),2*(b*x0+a*y0+ty));
+  g.drawImage(img,0,0);return cv;
+}
+async function flat(x0,y0,x1,y1,w,h){const cv=canvas(w,h);cv.getContext('2d').drawImage(await ortho(x0,y0,x1,y1,w,h),0,0,w,h);return cv;}
+function thumb(cv,label,n){
+  const t=canvas(234,388),g=t.getContext('2d');g.drawImage(cv,0,0,234,388);
+  if(n)for(const [p,col] of [[H[n].t,'#ffd400'],[H[n].g,'#ff3b30']]){g.fillStyle=col;g.beginPath();g.arc(p[0]/5,p[1]/5,5,0,7);g.fill();}
+  const f=document.createElement('figure');f.append(t,label);document.getElementById('grid').append(f);
+}
+go.onclick=async()=>{
+  go.disabled=true;document.getElementById('grid').innerHTML='';document.getElementById('out').innerHTML='';
+  const out={source:'SPW Orthophotos 2023 Ete, CC BY 4.0',holes:{}};
+  try{
+    for(let n=1;n<=18;n++){st.textContent='Trou '+n+' sur 18…';const cv=await hole(n);out.holes[n]=cv.toDataURL('image/jpeg',.86);thumb(cv,'Trou '+n,n);cv.width=cv.height=0;}
+    st.textContent='Vue d\'ensemble…';
+    let cv=await flat(-512,-256,3136,2816,3648,3072);out.ovfg=cv.toDataURL('image/jpeg',.8);cv.width=cv.height=0;
+    cv=await flat(-1280,-1536,3840,3584,1280,1280);out.ovbg=cv.toDataURL('image/jpeg',.8);
+    const a=document.createElement('a');a.className='dl';a.textContent='Enregistrer le fichier';a.download='photos-wallonie.json';
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));
+    document.getElementById('out').append(a);st.textContent='C\'est prêt.';
+  }catch(e){st.textContent='Ça a échoué : '+e.message+'. Fais une capture d\'écran et envoie-la moi.';}
+  go.disabled=false;
+};
+</script></body></html>
