@@ -171,6 +171,7 @@ nav.tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1
 .map{position:relative;height:calc(100vh - var(--tab) - 58px);height:calc(100dvh - var(--tab) - env(safe-area-inset-bottom,0px) - 58px);min-height:320px;background:#0c2216;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 body[data-course=rougemont] .falonly{display:none}
 body[data-course=rougemont] .attr{bottom:15px}
+#crI[data-ok=""]~#lpBtn{display:none!important}
 #ovw{position:absolute;left:0;top:0;width:2560px;height:2048px;transform-origin:0 0;opacity:0;pointer-events:none;will-change:transform}
 #ovw img{position:absolute;max-width:none;display:block}
 #ovw .ovbg{left:-1280px;top:-1536px;width:5120px;height:5120px}
@@ -1762,8 +1763,9 @@ function crDraw(){const t=document.getElementById('crT');if(!t||!t.offsetWidth)r
   const tx=Math.sign(p)*(Math.min(a,1)*cw*.74+Math.max(a-1,0)*cw*.2)+dir*W*1.1*off,ry=-Math.max(-1.2,Math.min(1.2,p))*46-dir*60*off,tz=-Math.min(a,3)*80,ty=a<.5?off*160:0;
   e.style.transform=`translate3d(${tx}px,${ty}px,${tz}px) rotateY(${ry}deg)`;e.style.opacity=Math.max(0,1-Math.max(0,a-2.1)*.78)*(E>=1?1:Math.min(1,k*3));e.style.zIndex=100-Math.round(a*10);e.style.filter=a<.5?'none':`brightness(${Math.max(.45,1-a*.22)})`;e.tabIndex=a<.5?0:-1}
  const sl=crMod(Math.round(CR.tgt),n);if(sl!==CR.sel){CR.sel=sl;crInfo()}}
+document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('#lpBtn'))return;const g=CR.list&&CR.list[CR.sel];if(g&&CRS[g[0]])switchCourse(g[0])},true);
 function crInfo(){const g=CR.list[CR.sel],b=document.getElementById('acc'),I=document.getElementById('crI');if(!g||!I)return;if(b)b.style.setProperty('--cc',g[6]);
- const me=!!CRS[g[0]];I.innerHTML=`<b>${g[1]}</b><span>${g[2]}, ${g[3]}${crTrous(g)?' · '+crTrous(g):''}</span><em class="${me?'ok':''}">${g[0]==='falnuee'?'Ton parcours, prêt à jouer':me?'Prêt à jouer':'Bientôt : il faut d\'abord cartographier ses trous'}</em><button type="button" class="crv" id="crO">Voir ce parcours</button>`}
+ const me=!!CRS[g[0]];I.dataset.ok=me?'1':'';I.innerHTML=`<b>${g[1]}</b><span>${g[2]}, ${g[3]}${crTrous(g)?' · '+crTrous(g):''}</span><em class="${me?'ok':''}">${g[0]==='falnuee'?'Ton parcours, prêt à jouer':me?'Prêt à jouer':'Bientôt : il faut d\'abord cartographier ses trous'}</em><button type="button" class="crv" id="crO">Voir ce parcours</button>`}
 function crGo(t){CR.tgt=t;cancelAnimationFrame(CR.raf);if(crRM()){CR.cur=CR.tgt;crDraw();return}
  const step=()=>{const d=CR.tgt-CR.cur;if(Math.abs(d)<.002){CR.cur=CR.tgt;crDraw();return}CR.cur+=d*.16;crDraw();CR.raf=requestAnimationFrame(step)};CR.raf=requestAnimationFrame(step)}
 function crIntro(){const run=()=>{const w=document.getElementById('crW');if(!w||!w.offsetWidth)return;const F=document.getElementById('crF'),I=document.getElementById('crI');cancelAnimationFrame(CR.raf);if(crRM()){CR.E=1;crDraw();return}
