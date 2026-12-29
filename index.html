@@ -1094,7 +1094,7 @@ function obsUI(){
 
 const TEEINFO=[['blanc','Blancs','#f4f4f0',71.8,129],['jaune','Jaunes','#f2c230',70.3,126],['bleu','Bleus','#2f6fd6',67.7,122],['rouge','Rouges','#d9342b',66.7,121],['orange','Orange','#f08a24',62.8,112]];
 function teeUI(){
- $('tees').innerHTML=TEEINFO.map(([v,n,c,cr,sl])=>{const L=TEES[v].reduce((a,b)=>a+b,0);return `<button class="tee" data-tee="${v}" aria-pressed="${S.tee===v}"><i style="background:${c}"></i><span><b>${n}</b><small>${L} m · CR ${String(cr).replace('.',',')} · slope ${sl}</small></span></button>`}).join('');
+ $('tees').innerHTML=TEEINFO.map(([v,n,c,cr,sl])=>{const L=TEES[v].slice(0,CRS[CUR].n||18).reduce((a,b)=>a+b,0);return `<button class="tee" data-tee="${v}" aria-pressed="${S.tee===v}"><i style="background:${c}"></i><span><b>${n}</b><small>${L} m · ${ratTxt(v)}</small></span></button>`}).join('');
 }
 
 function rd(r,h){
@@ -1526,13 +1526,13 @@ function avUI(){const P=S.prof||{},ini=(P.name||'').trim().charAt(0).toUpperCase
  document.querySelectorAll('[data-av]').forEach(e=>{if(P.photo){e.style.backgroundImage=`url(${P.photo})`;e.innerHTML=''}else{e.style.backgroundImage='';e.innerHTML=ini?esc(ini):'<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="4.2"/><path d="M4 21c.8-4.4 4-6.6 8-6.6s7.2 2.2 8 6.6z"/></svg>'}});
  {const R=S.rounds||[],F=R.filter(r=>r.n===18),set=(i,v)=>{const e=$(i);if(e)e.textContent=v};set('pfName',[P.name,P.last].filter(Boolean).join(' ')||'Ton profil');set('pfAvg',F.length?(F.reduce((a,r)=>a+r.g,0)/F.length).toFixed(1).replace('.',','):'–');set('pfN',R.length);set('pfHi',S.hi!=null&&S.hi!==''?String(S.hi).replace('.',','):'–');set('pfBio',(P.bio||'').trim());for(const [i,k] of [['pclub','club'],['pbio','bio']]){const e=$(i);if(e&&document.activeElement!==e)e.value=P[k]||''}const l=$('plast');if(l&&document.activeElement!==l)l.value=P.last||''}
  const n=$('pname');if(n&&document.activeElement!==n)n.value=P.name||'';document.querySelectorAll('#civ button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.civ===P.civ));const d=$('photoDel');if(d)d.hidden=!P.photo;
- {const c=$('ppar'),ok=S.hi!=null&&S.hi!=='';if(c){c.checked=!!S.ppar&&ok;c.disabled=!ok;$('pparTxt').textContent=!ok?'Ajoute ton index juste au-dessus pour l\'activer.':S.ppar?`Par perso du parcours : ${PART+Math.round(chU())} (départs ${TI()[1].toLowerCase()}). Le conseil tient compte des coups que tu reçois sur chaque trou : pas de risque inutile, le centre du green plutôt que le drapeau. Tu restes libre de viser ailleurs.`:'Le conseil s\'adapte aux coups que tu reçois sur chaque trou, d\'après ton index et le classement des trous.'}}
+ {const c=$('ppar'),ok=S.hi!=null&&S.hi!==''&&chU()!==null;if(c){c.checked=!!S.ppar&&ok;c.disabled=!ok;$('pparTxt').textContent=!ok?(hiOk()?'L\'appli n\'a pas de CR et de slope pour ce départ : choisis-en un autre.':'Ajoute ton index juste au-dessus pour l\'activer.'):S.ppar?`Par perso du parcours : ${CRS[CUR].n===9?Math.round(PART/2+chU9(false)):PART+Math.round(chU())} (départs ${TI()[1].toLowerCase()}). Le conseil tient compte des coups que tu reçois sur chaque trou : pas de risque inutile, le centre du green plutôt que le drapeau. Tu restes libre de viser ailleurs.`:'Le conseil s\'adapte aux coups que tu reçois sur chaque trou, d\'après ton index et le classement des trous.'}}
  const sub=$('pSub');if(sub)sub.textContent=(P.club||'').trim()||'Golf de Falnuée'}
 document.addEventListener('change',async e=>{if(e.target.id!=='photo')return;const f=e.target.files&&e.target.files[0];if(!f)return;
  try{const url=URL.createObjectURL(f),im=new Image();im.src=url;await im.decode();const z=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement('canvas');c.width=c.height=256;
   c.getContext('2d').drawImage(im,(im.naturalWidth-z)/2,(im.naturalHeight-z)/2,z,z,0,0,256,256);URL.revokeObjectURL(url);
   S.prof=Object.assign(S.prof||{},{photo:c.toDataURL('image/jpeg',.82)});save();avUI()}catch(x){alert('Cette photo ne peut pas être lue. Essaie avec une autre.')}e.target.value=''});
-document.addEventListener('click',e=>{const b=e.target.closest('#civ button');if(!b)return;S.prof=Object.assign(S.prof||{},{civ:b.dataset.civ});save();avUI()});
+document.addEventListener('click',e=>{const b=e.target.closest('#civ button');if(!b)return;S.prof=Object.assign(S.prof||{},{civ:b.dataset.civ});sync();save();avUI()});
 document.addEventListener('input',e=>{const k={pclub:'club',pbio:'bio'}[e.target.id];if(!k)return;S.prof=Object.assign(S.prof||{},{[k]:e.target.value.slice(0,k==='bio'?200:60)});save();avUI()});
 document.addEventListener('input',e=>{if(e.target.id!=='plast')return;S.prof=Object.assign(S.prof||{},{last:e.target.value.slice(0,40)});save();avUI()});
 var pfT=0;
@@ -1851,7 +1851,7 @@ const CB={on:0,raf:0,prev:null,done:0};
 const crShort=n=>{const t=n.replace(/^(Royal\s+)?(Golf\s*(&\s*Business\s*)?(Club\s*)?(&\s*Academy\s*)?|Domaine\s+)?(Château\s+)?(de la |de l'|du |des |d'|de )?/i,'');return(t||n).replace(/\s+(Golf|Club|Golf Club|Resorts?)$/i,'').replace(/\s+(Golf|Club|Golf Club|Resorts?)$/i,'')};
 function crStats(g){return CRS[g[0]]?withCourse(g[0],()=>crStats2(g)):crStats2(g)}
 function crStats2(g){const me=!!CRS[g[0]],tee=S&&TEES[S.tee]?S.tee:'jaune',ti=TEEINFO.find(x=>x[0]===tee)||TEEINFO[1];
- if(me){const m=(TEES[tee]||[]).slice(0,g[4]).reduce((a,b)=>a+b,0);return [{n:g[4],lab:'Trous'},{n:g[5],lab:'Par'},{n:m,suf:' m',lab:'Longueur, départs '+ti[1].toLowerCase()},{n:ti[4],lab:'Slope, CR '+String(ti[3]).replace('.',',')}]}
+ if(me){const m=(TEES[tee]||[]).slice(0,g[4]).reduce((a,b)=>a+b,0);return [{n:g[4],lab:'Trous'},{n:g[5],lab:'Par'},{n:m,suf:' m',lab:'Longueur, départs '+ti[1].toLowerCase()},(q=>q?{n:q[1],lab:'Slope, CR '+crAff(q[0])+(civ()==='F'?' (dames)':' (hommes)')}:{txt:'—',lab:'Pas de slope '+(civ()==='F'?'dames':'hommes')+' pour ce départ'})(ratV(tee))]}
  return [{n:g[4]||0,txt:g[4]?'':'—',lab:'Trous'},{txt:'Bientôt',lab:'Il faut d\'abord cartographier ses trous'}]}
 function crRoute(){try{const tg=(n,x,y)=>{const K=HS[n],a=K[0],b=K[1],dx=x-K[2],dy=y-K[3],d=a*a+b*b;return[(a*dx+b*dy)/d,(-b*dx+a*dy)/d]};const hs=[];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
  for(let n=1;n<=(CRS[CUR].n||18);n++){const G=geo(n);if(!G||!HS[n])continue;const L=G.ph.L,ml=[],le=[],re=[],st=Math.max(8,L/28);const ms=[];for(let m=0;m<L;m+=st)ms.push(m);ms.push(L);
@@ -2019,13 +2019,13 @@ function autoElev(){const i=S.h,h=H(),G=geo(i+1);if(!G||S.comp||S.noSlope||h.esr
 /* ---- lecture des greens (relief LiDAR) ---- */
 let gslBusy=0;
 const gslKey=n=>gHash(gShape(n))+'|7';
-async function gslLoad(n){const G=geo(n);if(!G||gslBusy||S.comp)return;S.gsl=S.gsl||{};const key=gslKey(n),c=S.gsl[n];if(c&&c.k===key&&(c.pts||(c.err&&Date.now()<c.err)))return;
+async function gslLoad(n){const G=geo(n);if(!G||gslBusy||S.comp)return;S.gsl=S.gsl||{};const T=S.gsl,crs=CUR,key=gslKey(n),c=T[n];if(c&&c.k===key&&(c.pts||(c.err&&Date.now()<c.err)))return;
  gslBusy=n;const P=gShape(n),B=gBox(P),pts=[];
  for(let i=0;i<7;i++)for(let j=0;j<7;j++){const a=B.a0+.8+(B.a1-B.a0-1.6)*i/6,l=B.l0+.8+(B.l1-B.l0-1.6)*j/6;if(inPoly(P,a,l)||edgeD(P,a,l)<1.2)pts.push({a,l,i,j})}
- try{let q=0;const run=async()=>{while(q<pts.length){const p=pts[q++],xy=G.pinXY(p),ll=userLL(n,xy.x,xy.y);p.z=await elevW(ll.lat,ll.lon)}};
+ try{let q=0;const run=async()=>{while(q<pts.length){if(CUR!==crs)throw 0;const p=pts[q++],xy=G.pinXY(p),ll=userLL(n,xy.x,xy.y);p.z=await elevW(ll.lat,ll.lon)}};
   await Promise.all([run(),run(),run(),run(),run()]);
-  S.gsl[n]={k:key,pts:pts.map(p=>({a:+p.a.toFixed(2),l:+p.l.toFixed(2),i:p.i,j:p.j,z:+p.z.toFixed(3)}))};save()}
- catch(e){S.gsl[n]={k:key,err:Date.now()+30000}}
+  if(CUR!==crs)throw 0;T[n]={k:key,pts:pts.map(p=>({a:+p.a.toFixed(2),l:+p.l.toFixed(2),i:p.i,j:p.j,z:+p.z.toFixed(3)}))};save()}
+ catch(e){if(CUR===crs)T[n]={k:key,err:Date.now()+30000}}
  gslBusy=0;if(S.h+1===n)update()}
 function plane(P){const n=P.length;if(n<3)return null;let ma=0,ml=0,mz=0;P.forEach(p=>{ma+=p.a/n;ml+=p.l/n;mz+=p.z/n});let aa=0,ll=0,al=0,az=0,lz=0;
  P.forEach(p=>{const a=p.a-ma,l=p.l-ml,z=p.z-mz;aa+=a*a;ll+=l*l;al+=a*l;az+=a*z;lz+=l*z});const D=aa*ll-al*al;if(Math.abs(D)<1e-9)return null;return{ga:(az*ll-lz*al)/D,gl:(lz*aa-az*al)/D}}
@@ -2212,14 +2212,21 @@ function statsUI(){const st=holeStats(),el=$('cStats');if(!st.R.length){el.inner
 
 /* ---- carte de score ---- */
 const newRound=()=>({d:new Date().toISOString(),tee:S.tee,n:18,sc:Array.from({length:18},()=>null)});
-const TI=()=>TEEINFO.find(t=>t[0]===S.tee)||TEEINFO[1];
-const PART=72;
-function chU(){const hi=S.hi;if(hi===null||hi===undefined||hi===''||!Number.isFinite(+hi))return null;const t=TI();return +hi*t[4]/113+(t[3]-PART)}
+/* CR et slope par parcours, sexe et départ : [18 trous, trous 1 à 9, trous 10 à 18] */
+const RAT={"falnuee":{"M":{"blanc":[[71.6,128],[35.7,127],[35.9,128]],"jaune":[[70.1,123],[35.1,127],[35.0,119]],"bleu":[[67.8,114],[33.7,113],[34.1,114]],"rouge":[[66.8,110],[33.2,107],[33.6,112]],"orange":[[62.8,112]]},"F":{"jaune":[[76.1,136],[38.1,136],[38.0,136]],"bleu":[[72.6,124],[36.2,122],[36.4,126]],"rouge":[[70.3,113],[35.1,112],[35.2,113]],"orange":[[67.0,114]]}},"empereur":{"M":{"blanc":[[72.9,135],[36.8,134],[36.2,136]],"jaune":[[70.5,129],[35.7,131],[35.0,126]],"bleu":[[68.6,125],[34.8,127],[33.9,121]],"rouge":[[67.0,121],[33.6,123],[33.5,120]]},"F":{"jaune":[[76.1,135],[38.7,136],[37.5,135]],"bleu":[[73.7,130],[37.6,131],[36.3,129]],"rouge":[[71.8,125],[36.2,125],[35.6,126]]}},"lahutte":{"M":{"jaune":[[58.2,90],[29.1,90],[29.1,90]],"rouge":[[56.2,89],[28.1,89],[28.1,89]]},"F":{"jaune":[[59.6,93],[29.8,93],[29.8,93]],"rouge":[[58.2,90],[29.1,90],[29.1,90]]}},"rougemont":{"M":{"blanc":[[70.1,129]],"jaune":[[70.1,129]],"bleu":[[68.1,123],[36.0,135],[32.2,110]],"rouge":[[67.4,121],[35.4,133],[32.0,109]]},"F":{"jaune":[[75.2,134],[39.4,142],[35.8,127]],"bleu":[[70.7,123]],"rouge":[[70.7,123]]}}};
+const civ=()=>S&&S.prof&&S.prof.civ==='F'?'F':'M',rat=(k,j=0)=>{const r=((RAT[CUR]||{})[civ()]||{})[k];return(r&&r[j])||null},ratV=k=>rat(k,CRS[CUR].n===9?1:0),crAff=v=>String(v).replace('.',',');
+const TI=()=>{const t=(TEEINFO.find(t=>t[0]===S.tee)||TEEINFO[1]).slice(),r=rat(t[0]);t[3]=r?r[0]:null;t[4]=r?r[1]:null;return t};
+const ratTxt=k=>{const r=ratV(k);return r?`CR ${crAff(r[0])} · slope ${r[1]}`:`pas de CR ${civ()==='F'?'dames':'hommes'}`};
+let PART=72;
+const hiOk=()=>{const hi=S.hi;return!(hi===null||hi===undefined||hi===''||!Number.isFinite(+hi))};
+function chU(){if(!hiOk())return null;const t=TI();return t[4]==null?null:+S.hi*t[4]/113+(t[3]-PART)+1e-7}
+/* 9 trous : moitié de l'index et valeurs du 9 joué ; sans elles, moitié du calcul sur 18 */
+function chU9(back){if(!hiOk())return null;const r=rat(S.tee,back?2:1);if(!r){const u=chU();return u===null?null:u/2}return +S.hi/2*r[1]/113+(r[0]-PAR.slice(back?9:0,back?18:9).reduce((a,b)=>a+b,0))+1e-7}
 function ppK(i){if(!S.ppar||i<0)return null;const u=chU();if(u===null)return null;const ch=Math.round(u),r=[...Array(18).keys()].sort((a,b)=>HCP[a]-HCP[b]||a-b).indexOf(i);return ch>=0?Math.floor(ch/18)+(r<ch%18?1:0):((17-r)<(-ch)%18?-1:0)}
 function ppTxt(h){const K=ppK(S.holes.indexOf(h));if(K===null)return null;const pp=h.par+K;return{K,pp}}
 function rHoles(){const R=S.round;if(R.n===18)return [...Array(18).keys()];const back=R.sc.slice(9).some(x=>x&&x.s)&&!R.sc.slice(0,9).some(x=>x&&x.s);return back?[9,10,11,12,13,14,15,16,17]:[0,1,2,3,4,5,6,7,8]}
-function recv(){const u=chU(),hs=rHoles(),out=Array(18).fill(0);if(u===null)return{out,ch:null};
- const ch=Math.round(hs.length===18?u:u/2),n=hs.length,ord=[...hs].sort((a,b)=>HCP[a]-HCP[b]);
+function recv(){const hs=rHoles(),u=hs.length===18?chU():chU9(hs[0]>8),out=Array(18).fill(0);if(u===null)return{out,ch:null};
+ const ch=Math.round(u),n=hs.length,ord=[...hs].sort((a,b)=>HCP[a]-HCP[b]);
  ord.forEach((i,r)=>{if(ch>=0)out[i]=Math.floor(ch/n)+(r<ch%n?1:0);else out[i]=(n-1-r)<(-ch)%n?-1:0});return{out,ch}}
 function rStats(){
  const R=S.round,{out,ch}=recv(),hs=rHoles();let g=0,pts=0,pu=0,np=0,fw=0,fwn=0,gir=0,gn=0,n=0,ags=0,parP=0;
@@ -2246,11 +2253,11 @@ function scoreUI(){
 }
 function carteUI(){
  const R=S.round,st=rStats(),t=TI(),d=new Date(R.d);
- $('cMeta').textContent=d.toLocaleDateString('fr-BE',{weekday:'long',day:'numeric',month:'long'});$('cTee').textContent=`Départs ${t[1].toLowerCase()} · CR ${String(t[3]).replace('.',',')} · slope ${t[4]}`;
+ $('cMeta').textContent=d.toLocaleDateString('fr-BE',{weekday:'long',day:'numeric',month:'long'});$('cTee').textContent=`Départs ${t[1].toLowerCase()} · ${ratTxt(t[0])}`;
  if(document.activeElement!==$('hi'))$('hi').value=S.hi??'';
  {const e=$('cIdx');if(e)e.innerHTML=S.hi!=null?`Index ${String(S.hi).replace('.',',')} · <a href="#profil">modifier dans ton profil</a>`:'Ajoute ton index dans <a href="#profil">ton profil</a> pour le calcul des points.'}
  document.querySelectorAll('[data-rn]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.rn===R.n));
- $('cHcp').textContent=st.ch===null?'Entre ton index pour calculer tes coups reçus et tes points Stableford.':`Handicap de parcours : ${st.ch} coup${Math.abs(st.ch)>1?'s':''} reçu${Math.abs(st.ch)>1?'s':''} sur ${R.n} trous (index × slope / 113 + CR − par${R.n===9?', divisé par 2':''}).`;
+ $('cHcp').textContent=st.ch===null?(hiOk()?`L\'appli n\'a pas de CR et de slope ${civ()==='F'?'dames':'hommes'} pour ce départ, donc pas de coups reçus. Choisis un autre départ.`:'Entre ton index pour calculer tes coups reçus et tes points Stableford.'):`Handicap de parcours : ${st.ch} coup${Math.abs(st.ch)>1?'s':''} reçu${Math.abs(st.ch)>1?'s':''} sur ${R.n} trous (${R.n===9?'moitié de l\'index':'index'} × slope / 113 + CR − par, valeurs ${civ()==='F'?'dames':'hommes'}).${S.prof&&S.prof.civ?'':' Indique dans ton profil si tu es un homme ou une femme, le calcul en dépend.'}`;
  const sub=(a,lab)=>{const r=st.rows.filter(x=>a.includes(x.i));const sum=k=>r.reduce((s,x)=>s+(x.x&&x.x[k]!=null?x.x[k]:0),0);const pp=r.reduce((s,x)=>s+(x.p||0),0);return `<tr class="sub"><td>${lab}</td><td>${r.reduce((s,x)=>s+x.par,0)}</td><td>${sum('s')||''}</td><td>${sum('p')||''}</td><td>${sum('q')||''}</td><td></td><td></td><td>${st.ch!==null&&r.some(x=>x.p!=null)?pp:''}</td></tr>`};
  const tr=x=>`<tr class="${x.i===S.h?'cur':''}"><td><button data-goh="${x.i}" aria-label="Aller au trou ${x.i+1}">${x.i+1}</button></td><td>${x.par}${x.r>0?'<sup>'+'•'.repeat(Math.min(3,x.r))+'</sup>':''}</td><td>${x.x&&x.x.s||''}</td><td>${x.x&&x.x.p!=null?x.x.p:''}</td><td>${x.x&&x.x.q||''}</td><td>${x.par>3&&x.x&&x.x.f?(x.x.f==='ok'?'<span class="ok">✓</span>':x.x.f==='g'?'←':'→'):''}</td><td>${x.G?'<span class="ok">✓</span>':''}</td><td>${x.p!=null?x.p:''}</td></tr>`;
  let rows=st.rows.map(tr);
@@ -2375,7 +2382,7 @@ CRS.empereur={nom:"Golf de l'Empereur",court:"l'Empereur",ville:'Ways',lat:50.63
 CRS.lahutte={nom:"L'Empereur, parcours La Hutte",court:'La Hutte',ville:'Ways',lat:50.6376,lon:4.4726,attr:ATT,n:9};
 const TCOL={blanc:['Blancs','#f4f4f0'],jaune:['Jaunes','#f2c230'],bleu:['Bleus','#2f6fd6'],rouge:['Rouges','#d9342b']},tis=o=>Object.keys(o).map(k=>[k,...TCOL[k],...o[k]]);
 OSMC.empereur.TI=tis({blanc:[72.9,135],jaune:[70.5,129],bleu:[73.7,130],rouge:[71.8,125]});
-OSMC.lahutte.TI=tis({jaune:[59.6,93],rouge:[58.2,90]});
+OSMC.lahutte.TI=tis({jaune:[58.2,90],rouge:[58.2,90]});
 RG.TI=tis({blanc:[70.1,129],jaune:[70.1,129],bleu:[70.7,123],rouge:[70.7,123]});
 const CDATA=Object.assign({rougemont:RG},OSMC),cPhotos=id=>id==='rougemont'?window.CADDIE_RG:(window.CADDIE_IMG||{})[id];
 const PER=['holes','h','round','rounds','gtx','gfb','gsl','wx','pinsheet','tee'];
@@ -2395,7 +2402,7 @@ function rgImages(){const id=CUR,o=cPhotos(id);if(o){fill(IMGS,o.imgs);ovApply()
  s.onerror=()=>{PHL[id]=0;s.remove();if(CUR!==id)return;const e=document.getElementById('gpsT');if(e){e.textContent='Photos indisponibles pour ce parcours : vérifie le réseau et que '+id+'.js est bien en ligne.';e.hidden=false}};
  document.head.appendChild(s)}
 function applyCourse(id){baseData();if(!CRS[id])id='falnuee';if(id===CUR)return;CUR=id;const rg=id!=='falnuee',D=rg?CDATA[id]:BASE;
- PAR.splice(0,18,...D.PAR);HCP.splice(0,18,...(rg?D.HCP[S&&S.course===id&&(S.tee==='bleu'||S.tee==='rouge')?'br':'wy']:BASE.HCP));BRG.splice(0,BRG.length,...D.BRG);
+ PAR.splice(0,18,...D.PAR);PART=PAR.reduce((a,b)=>a+b,0);HCP.splice(0,18,...(rg?D.HCP[S&&S.course===id&&(S.tee==='bleu'||S.tee==='rouge')?'br':'wy']:BASE.HCP));BRG.splice(0,BRG.length,...D.BRG);
  fill(TEES,clone(D.TEES));fill(MAP,clone(D.MAP));fill(PH,D.PH);fill(HS,D.HS);fill(GSH,D.GSH);
  fill(SHEETG.sc,rg?{}:BASE.sc);fill(SHEETG.tilt,rg?{}:BASE.tilt);PINSHEET.d=rg?'aucune feuille pour ce parcours':BASE.pd;PINSHEET.h=rg?{}:BASE.ph;
  TEEINFO.splice(0,TEEINFO.length,...(rg?D.TI:BASE.TI).map(t=>t.slice()));
@@ -2634,10 +2641,10 @@ function blPhotos(){return[...document.querySelectorAll('[data-page="conseils"] 
 const OBK='caddie-onb';
 function obPristine(){try{if(localStorage.getItem(OBK))return false}catch(e){}return !inRound()&&!(S.rounds&&S.rounds.length)&&S.hi==null&&!(S.prof&&(S.prof.name||S.prof.photo))&&JSON.stringify(S.clubs)===JSON.stringify(fresh().clubs)}
 function obOpen(){const el=document.createElement('div');el.className='gm obw';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Bienvenue');document.body.appendChild(el);document.documentElement.style.overflow='hidden';
- const v={step:'choix',mail:'',msg:'',busy:0,asked:0,name:(S.prof&&S.prof.name)||'',tee:S.tee,hi:S.hi==null?'':String(S.hi).replace('.',','),clubs:S.clubs.map(c=>({n:c.n,d:c.d}))};
+ const v={step:'choix',mail:'',msg:'',busy:0,asked:0,name:(S.prof&&S.prof.name)||'',civ:(S.prof&&S.prof.civ)||'',tee:S.tee,hi:S.hi==null?'':String(S.hi).replace('.',','),clubs:S.clubs.map(c=>({n:c.n,d:c.d}))};
  const read=()=>{const q=s=>el.querySelector(s);if(q('#obN'))v.name=q('#obN').value.trim();if(q('#obH'))v.hi=q('#obH').value.trim();el.querySelectorAll('[data-ci2]').forEach(i=>v.clubs[+i.dataset.ci2].d=Math.max(0,Math.round(+i.value)||0))};
  let watch=0;const close=()=>{clearInterval(watch);try{localStorage.setItem(OBK,'1')}catch(e){}el.remove();document.documentElement.style.overflow=''};
- const apply=()=>{if(v.name){S.prof=S.prof||{};S.prof.name=v.name.slice(0,30)}S.tee=TEES[v.tee]?v.tee:'jaune';hcpFor(S.tee);S.holes.forEach((x,i)=>{x.len=TEES[S.tee][i];if(x.lie==='tee')toTee(x,i)});
+ const apply=()=>{if(v.civ){S.prof=S.prof||{};S.prof.civ=v.civ}if(v.name){S.prof=S.prof||{};S.prof.name=v.name.slice(0,30)}S.tee=TEES[v.tee]?v.tee:'jaune';hcpFor(S.tee);S.holes.forEach((x,i)=>{x.len=TEES[S.tee][i];if(x.lie==='tee')toTee(x,i)});
   const h=parseFloat(v.hi.replace(',','.'));if(Number.isFinite(h))S.hi=Math.max(-10,Math.min(54,h));S.clubs=v.clubs;clubs();sync();save();route()};
  el.classList.add('pw');
  el.innerHTML=`<div class="gmi"><div class="pwt">Bienvenue</div><div class="pwb">${['Toi','Index','Clubs'].map((n,i)=>`<div class="pwc"><i></i><span><em>0${i+1}</em>${n}</span></div>`).join('')}</div><div class="pwx"></div></div>`;
@@ -2646,7 +2653,7 @@ function obOpen(){const el=document.createElement('div');el.className='gm obw';e
  const draw=()=>{const s=v.step;const num=typeof s==='number';el.querySelectorAll('.pwc').forEach((c,i)=>c.classList.toggle('on',!num||i===s));el.querySelector('.pwb').setAttribute('aria-label',num?`Étape ${s+1} sur 3`:'Toi, ton index et tes clubs');let h='';
   if(s==='choix'){el.querySelector('.pwx').innerHTML=cap('Ton compte','Avec un compte, tes parties et ton sac sont sauvegardés et te suivent sur un autre appareil.')+`<button type="button" class="pwgo" data-a="new">Créer un compte</button><button type="button" class="pwgo pwgh" data-a="in">J'ai déjà un compte</button><div class="pwlk pwmid"><button type="button" data-a="guest">Continuer sans compte</button></div>`;return}
   if(s==='new'||s==='in'){const n=s==='new',dis=v.busy?' disabled':'';el.querySelector('.pwx').innerHTML=cap(n?'Créer un compte':'Se connecter',n?'Choisis Google ou une adresse e-mail.':'Tes parties et ton sac reviennent sur cet appareil.')+`<button type="button" class="pwgo pwgh" data-a="google"${dis}>Continuer avec Google</button><label class="pwl">Adresse e-mail<input type="email" id="obM" autocomplete="email" autocapitalize="off" value="${esc(v.mail)}"></label><label class="pwl">Mot de passe${n?' (6 caractères minimum)':''}<input type="password" id="obP" autocomplete="${n?'new':'current'}-password"></label><p class="pwn" role="status">${esc(v.msg)}</p><button type="button" class="pwgo" data-a="mail"${dis}>${v.busy?'Un instant…':n?'Créer mon compte':'Se connecter'}</button><div class="pwlk"><button type="button" data-a="choix">Retour</button>${n?'':'<button type="button" data-a="reset">Mot de passe oublié</button>'}</div>`;return}
-  if(s===0)h=cap('Tes départs','Trois questions, et les conseils sont réglés sur ton jeu.')+`<label class="pwl">Ton prénom<input type="text" id="obN" maxlength="30" value="${esc(v.name)}"></label>${teeHTML(v.tee)}`;
+  if(s===0)h=cap('Tes départs','Trois questions, et les conseils sont réglés sur ton jeu.')+`<label class="pwl">Ton prénom<input type="text" id="obN" maxlength="30" value="${esc(v.name)}"></label><div class="pwl">Tu es<div class="seg" role="group" aria-label="Tu es">${[['M','Un homme'],['F','Une femme']].map(([k,n])=>`<button type="button" data-ociv="${k}" aria-pressed="${v.civ===k}">${n}</button>`).join('')}</div></div>${teeHTML(v.tee)}`;
   if(s===1)h=cap('Ton index','Il sert aux coups reçus, aux points Stableford et aux défis. Sans index, laisse vide.')+`<input class="pwhi" type="text" id="obH" inputmode="decimal" aria-label="Index (handicap)" placeholder="24,5" value="${esc(v.hi)}">`;
   if(s===2)h=cap('Tes clubs','La distance que tu fais vraiment, en mètres. Mets 0 pour un club que tu n\'as pas.')+`<div class="pwcl">${v.clubs.map((c,i)=>`<label><span>${esc(c.n)}</span><input type="number" inputmode="numeric" min="0" data-ci2="${i}" value="${+c.d||0}"></label>`).join('')}</div>`;
   h+=`<button type="button" class="pwgo" data-a="next">${s<2?'Continuer':'C\'est prêt'}</button><div class="pwlk">${s||!CL.user?'<button type="button" data-a="back">Retour</button>':'<span></span>'}<button type="button" data-a="skip">Passer</button></div>`;
@@ -2667,7 +2674,7 @@ function obOpen(){const el=document.createElement('div');el.className='gm obw';e
    const lim=Date.now()+12000,wait=()=>{if(!el.isConnected||typeof v.step==='number')return;if(ready())return linked();
     if(Date.now()>lim){v.busy=0;v.msg='Tu es connecté, mais la sauvegarde ne répond pas. Tu la retrouveras dans ton profil.';draw();setTimeout(()=>{if(el.isConnected){v.step=0;draw()}},2500);return}setTimeout(wait,250)};wait()}
   catch(e){v.busy=0;v.msg=clErr(e);draw()}};
- el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;read();const a=b.dataset.a;
+ el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;read();const a=b.dataset.a;if(b.dataset.ociv){v.civ=b.dataset.ociv;draw();return}
   if(b.dataset.t){v.tee=b.dataset.t;el.querySelector('.pwtee').outerHTML=teeHTML(v.tee);el.querySelector(`[data-t="${v.tee}"]`).focus({preventScroll:true})}
   else if(a==='new'||a==='in'){v.step=a;v.msg='';draw();clLoad().catch(()=>{})}else if(a==='choix'){v.step='choix';v.busy=0;draw()}else if(a==='guest'){v.step=0;draw()}
   else if(a==='google'||a==='mail'||a==='reset')auth(a);
