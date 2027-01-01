@@ -1,5 +1,5 @@
 /* Caddie en poche : fonctionnement hors ligne */
-const APP='caddie-app-v1', LIB='caddie-lib-v1', TILES='caddie-tiles-v1';
+const APP='caddie-app-v1', LIB='caddie-lib-v1', TILES='caddie-tiles-v2';
 const HOME=new URL('./index.html',self.registration.scope).href;
 const EXTRA=['./manifest.json','./apple-touch-icon.png','./icon-192.png'];
 
@@ -51,5 +51,5 @@ self.addEventListener('fetch',e=>{
   }
   if(u.hostname==='www.gstatic.com' && u.pathname.startsWith('/firebasejs/')) e.respondWith(cacheFirst(req,LIB));
   else if(u.hostname==='api.mapbox.com' && u.pathname.startsWith('/v4/')) e.respondWith(cacheFirst(req,TILES,200));
-  else if(u.hostname==='geoservices.wallonie.be') e.respondWith(cacheFirst(req,TILES,200));
+  // geoservices.wallonie.be n'est pas gardé : l'adresse contient la position de la balle, et le service peut répondre une erreur avec un code 200
 });

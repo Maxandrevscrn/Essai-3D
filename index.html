@@ -2443,7 +2443,7 @@ function rgImages(){const id=CUR,o=cPhotos(id);if(o){fill(IMGS,o.imgs);ovApply()
  s.onload=()=>{PHL[id]=0;if(CUR===id&&cPhotos(id)){rgImages();if(S)update()}};
  s.onerror=()=>{PHL[id]=0;s.remove();if(CUR!==id)return;const e=document.getElementById('gpsT');if(e){e.textContent='Photos indisponibles pour ce parcours : vérifie le réseau et que '+id+'.js est bien en ligne.';e.hidden=false}};
  document.head.appendChild(s)}
-function applyCourse(id){baseData();if(!CRS[id])id='falnuee';if(id===CUR)return;CUR=id;const rg=id!=='falnuee',D=rg?CDATA[id]:BASE;
+function applyCourse(id){baseData();if(!Object.hasOwn(CRS,id))id='falnuee';if(id===CUR)return;CUR=id;const rg=id!=='falnuee',D=rg?CDATA[id]:BASE;
  PAR.splice(0,18,...D.PAR);PART=PAR.reduce((a,b)=>a+b,0);HCP.splice(0,18,...(rg?D.HCP[S&&S.course===id&&(S.tee==='bleu'||S.tee==='rouge')?'br':'wy']:BASE.HCP));BRG.splice(0,BRG.length,...D.BRG);
  fill(TEES,clone(D.TEES));fill(MAP,clone(D.MAP));fill(PH,D.PH);fill(HS,D.HS);fill(GSH,D.GSH);
  fill(SHEETG.sc,rg?{}:BASE.sc);fill(SHEETG.tilt,rg?{}:BASE.tilt);PINSHEET.d=rg?'aucune feuille pour ce parcours':BASE.pd;PINSHEET.h=rg?{}:BASE.ph;
@@ -2465,7 +2465,7 @@ function majData(){const g=dataSig();if(!g||S.dsig===g||!S.holes)return;hcpFor(S
   else{delete x.dog;for(const q of ['par','hcp','len','L','R','F','brg','obs','dog'])if(n[q]!==undefined)x[q]=n[q]}});S.dsig=g}
 function newCourseState(tee){S.tee=TEES[tee]?tee:'jaune';S.holes=SAMPLE(S.tee);hcpFor(S.tee);S.h=0;S.round=newRound();if(CRS[CUR].n===9)S.round.n=9;S.rounds=[];S.wx=null;delete S.gtx;delete S.gfb;delete S.gsl;delete S.pinsheet;
  S.holes.forEach((x,i)=>{x.pin={a:0,l:0};toTee(x,i)});S.dsig=dataSig()}
-function switchCourse(id){if(!CRS[id]||!S)return;if(S.course===id){applyCourse(id);return}
+function switchCourse(id){if(!Object.hasOwn(CRS,id)||!S)return;if(S.course===id){applyCourse(id);return}
  survolStop();gpsMsg('');S.alt=S.alt||{};const keep={};PER.forEach(k=>{if(S[k]!==undefined)keep[k]=S[k]});S.alt[S.course||'falnuee']=keep;
  const b=S.alt[id];delete S.alt[id];const tee=S.tee;PER.forEach(k=>delete S[k]);S.course=id;applyCourse(id);
  if(b){Object.assign(S,b);if(!TEES[S.tee])S.tee='jaune';hcpFor(S.tee);majData();S.holes.forEach((x,i)=>{if(x.lie==='tee')toTee(x,i)})}else newCourseState(tee);
@@ -2483,7 +2483,7 @@ const gmList=h=>[...Array(18).keys()].filter(i=>h==='front'?i<9:h==='back'?i>8:t
 function gmRecv(ch,H){const out={};if(ch==null)return H.forEach(i=>out[i]=0),out;const c=Math.round(H.length===18?ch:ch/2),n=H.length;[...H].sort((a,b)=>HCP[a]-HCP[b]).forEach((i,r)=>{out[i]=c>=0?Math.floor(c/n)+(r<c%n?1:0):((n-1-r)<-c?-1:0)});return out}
 function gmCalc(d){return withCourse(d.course||'falnuee',()=>gmCalc2(d))}
 function gmCalc2(d){
- const H=gmList(d.holes),P=Object.entries(d.players||{}).map(([id,p])=>({id,n:String(p.n||'Joueur').slice(0,20),ch:typeof p.ch==='number'?p.ch:null,sc:p.sc||{}})).sort((a,b)=>a.n.localeCompare(b.n));
+ const H=gmList(d.holes),P=Object.entries(d.players||{}).map(([id,p])=>({id,n:String(p.n||'Joueur').slice(0,20),ch:typeof p.ch==='number'?Math.max(-30,Math.min(100,p.ch)):null,sc:p.sc||{}})).sort((a,b)=>a.n.localeCompare(b.n));
  const sc=(p,i)=>{const v=+p.sc[i];return v>0?v:null};
  const duel=d.format==='match'||d.format==='skins',allH=P.every(p=>p.ch!=null),low=duel&&allH&&P.length?Math.min(...P.map(p=>p.ch)):0;
  P.forEach(p=>{p.rec=gmRecv(!d.net?null:duel?(allH?p.ch-low:null):p.ch,H);p.thru=0;p.g=0;p.r=0;p.par=0;p.pts=0;p.skins=0;
